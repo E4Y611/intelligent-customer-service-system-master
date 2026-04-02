@@ -1,0 +1,127 @@
+﻿{% extends "store/base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="toolbar" style="justify-content: space-between;">
+    <form class="toolbar" method="get" style="margin:0; flex:1; max-width:520px;">
+      <input type="text" name="kw" placeholder="搜索商品名称/说明/尺码/价格" value="{{ kw }}" style="min-width: 320px; flex:1;" />
+      <button class="btn primary" type="submit">查询</button>
+    </form>
+
+    <div class="toolbar" style="margin:0;">
+      <button id="product-add-btn" class="btn primary action" type="button">新增</button>
+      <a class="btn warning action" href="{% url 'products' %}">刷新</a>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>ID</th><th>商品名称</th><th>说明</th><th>尺码范围</th><th>价格区间</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.id }}</td>
+        <td>{{ row.name }}</td>
+        <td>{{ row.description }}</td>
+        <td>{{ row.size_range }}</td>
+        <td>{{ row.price_range }}</td>
+        <td>
+          <button
+            class="btn primary action product-edit-btn"
+            type="button"
+            data-id="{{ row.id }}"
+            data-name="{{ row.name|escape }}"
+            data-description="{{ row.description|escape }}"
+            data-size-range="{{ row.size_range|escape }}"
+            data-price-range="{{ row.price_range|escape }}"
+          >编辑</button>
+          <form method="post" action="{% url 'product_delete' row.id %}" style="display:inline;">
+            {% csrf_token %}
+            <button class="btn danger action js-confirm-submit" type="submit" data-confirm="确认删除该记录吗？">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="6">暂无数据</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div id="product-modal" class="modal-overlay">
+  <div class="modal-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong id="product-modal-title" style="font-size:18px; color:#2f2d45;">新增商品</strong>
+      <button type="button" id="product-close-btn" class="btn">关闭</button>
+    </div>
+
+    <form method="post" action="{% url 'product_save' %}" class="form-grid">
+      {% csrf_token %}
+      <input type="hidden" name="id" id="product-id" />
+      <input class="span-4" name="name" id="product-name" placeholder="商品名称" required />
+      <input class="span-8" name="description" id="product-description" placeholder="商品说明" required />
+      <input class="span-6" name="size_range" id="product-size" placeholder="尺码范围" required />
+      <input class="span-6" name="price_range" id="product-price" placeholder="价格区间" required />
+      <div class="span-12">
+        <button class="btn primary" type="submit">保存</button>
+        <button class="btn" type="button" id="product-cancel-btn">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const modal = document.getElementById('product-modal');
+    const title = document.getElementById('product-modal-title');
+    const addBtn = document.getElementById('product-add-btn');
+    const closeBtn = document.getElementById('product-close-btn');
+    const cancelBtn = document.getElementById('product-cancel-btn');
+
+    const idInput = document.getElementById('product-id');
+    const nameInput = document.getElementById('product-name');
+    const descInput = document.getElementById('product-description');
+    const sizeInput = document.getElementById('product-size');
+    const priceInput = document.getElementById('product-price');
+
+    function openProductModal(data) {
+      idInput.value = data.id || '';
+      nameInput.value = data.name || '';
+      descInput.value = data.description || '';
+      sizeInput.value = data.sizeRange || '';
+      priceInput.value = data.priceRange || '';
+      title.textContent = data.id ? '编辑商品' : '新增商品';
+      modal.classList.add('show');
+    }
+
+    function closeProductModal() {
+      modal.classList.remove('show');
+    }
+
+    addBtn.addEventListener('click', function () {
+      openProductModal({});
+    });
+
+    document.querySelectorAll('.product-edit-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openProductModal({
+          id: btn.dataset.id || '',
+          name: btn.dataset.name || '',
+          description: btn.dataset.description || '',
+          sizeRange: btn.dataset.sizeRange || '',
+          priceRange: btn.dataset.priceRange || ''
+        });
+      });
+    });
+
+    closeBtn.addEventListener('click', closeProductModal);
+    cancelBtn.addEventListener('click', closeProductModal);
+    modal.addEventListener('click', function (event) {
+      if (event.target === modal) {
+        closeProductModal();
+      }
+    });
+  })();
+</script>
+{% endblock %}

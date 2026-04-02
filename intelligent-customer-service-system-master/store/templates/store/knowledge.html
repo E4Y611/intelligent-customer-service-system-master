@@ -1,0 +1,121 @@
+﻿{% extends "store/base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="toolbar" style="justify-content: space-between;">
+    <form class="toolbar" method="get" style="margin:0; flex:1; max-width:520px;">
+      <input type="text" name="kw" placeholder="搜索问题/答案/分类" value="{{ kw }}" style="min-width: 320px; flex:1;" />
+      <button class="btn" type="submit">查询</button>
+    </form>
+
+    <div class="toolbar" style="margin:0;">
+      <button id="knowledge-add-btn" class="btn primary action" type="button">新增</button>
+      <a class="btn warning action" href="{% url 'knowledge' %}">刷新</a>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>ID</th><th>问题</th><th>答案</th><th>分类</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.id }}</td>
+        <td>{{ row.question }}</td>
+        <td>{{ row.answer }}</td>
+        <td>{{ row.category }}</td>
+        <td>
+          <button
+            class="btn primary action knowledge-edit-btn"
+            type="button"
+            data-id="{{ row.id }}"
+            data-question="{{ row.question|escape }}"
+            data-answer="{{ row.answer|escape }}"
+            data-category="{{ row.category|escape }}"
+          >编辑</button>
+          <form method="post" action="{% url 'knowledge_delete' row.id %}" style="display:inline;">
+            {% csrf_token %}
+            <button class="btn danger action js-confirm-submit" type="submit" data-confirm="确认删除该记录吗？">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">暂无数据</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div id="knowledge-modal" class="modal-overlay">
+  <div class="modal-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong id="knowledge-modal-title" style="font-size:18px; color:#2f2d45;">新增知识</strong>
+      <button type="button" id="knowledge-close-btn" class="btn">关闭</button>
+    </div>
+
+    <form method="post" action="{% url 'knowledge_save' %}" class="form-grid">
+      {% csrf_token %}
+      <input type="hidden" name="id" id="knowledge-id" />
+      <input class="span-6" name="question" id="knowledge-question" placeholder="问题" required />
+      <input class="span-6" name="category" id="knowledge-category" placeholder="分类" required />
+      <input class="span-12" name="answer" id="knowledge-answer" placeholder="答案" required />
+      <div class="span-12">
+        <button class="btn primary" type="submit">保存</button>
+        <button class="btn" type="button" id="knowledge-cancel-btn">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const modal = document.getElementById('knowledge-modal');
+    const title = document.getElementById('knowledge-modal-title');
+    const addBtn = document.getElementById('knowledge-add-btn');
+    const closeBtn = document.getElementById('knowledge-close-btn');
+    const cancelBtn = document.getElementById('knowledge-cancel-btn');
+
+    const idInput = document.getElementById('knowledge-id');
+    const questionInput = document.getElementById('knowledge-question');
+    const answerInput = document.getElementById('knowledge-answer');
+    const categoryInput = document.getElementById('knowledge-category');
+
+    function openKnowledgeModal(data) {
+      idInput.value = data.id || '';
+      questionInput.value = data.question || '';
+      answerInput.value = data.answer || '';
+      categoryInput.value = data.category || '';
+      title.textContent = data.id ? '编辑知识' : '新增知识';
+      modal.classList.add('show');
+    }
+
+    function closeKnowledgeModal() {
+      modal.classList.remove('show');
+    }
+
+    addBtn.addEventListener('click', function () {
+      openKnowledgeModal({});
+    });
+
+    document.querySelectorAll('.knowledge-edit-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openKnowledgeModal({
+          id: btn.dataset.id || '',
+          question: btn.dataset.question || '',
+          answer: btn.dataset.answer || '',
+          category: btn.dataset.category || ''
+        });
+      });
+    });
+
+    closeBtn.addEventListener('click', closeKnowledgeModal);
+    cancelBtn.addEventListener('click', closeKnowledgeModal);
+    modal.addEventListener('click', function (event) {
+      if (event.target === modal) {
+        closeKnowledgeModal();
+      }
+    });
+  })();
+</script>
+{% endblock %}

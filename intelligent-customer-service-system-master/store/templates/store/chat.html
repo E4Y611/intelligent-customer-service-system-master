@@ -1,0 +1,179 @@
+﻿{% extends "store/base.html" %}
+
+{% block content %}
+<div class="card chat-log" id="chat-log">
+  {% for item in messages %}
+    {% if item.question %}
+      <p class="chat-q">你：{{ item.question }}</p>
+    {% endif %}
+    <p class="chat-a">客服：{{ item.answer }}</p>
+    {% if item.source %}
+      <p class="chat-source">来源：{{ item.source }}</p>
+    {% endif %}
+  {% endfor %}
+</div>
+
+<div class="card">
+  <div style="margin-bottom: 8px;">
+    快捷问题：
+    {% for q in quick_questions %}
+      <form method="post" class="quick-form" style="display:inline;">
+        {% csrf_token %}
+        <input type="hidden" name="question" value="{{ q }}" />
+        <button class="quick" type="submit">{{ q }}</button>
+      </form>
+      {% if not forloop.last %}|{% endif %}
+    {% endfor %}
+  </div>
+
+  <div class="toolbar" style="margin-bottom:0;">
+    <form method="post" class="toolbar" id="chat-form" style="flex:1; margin:0;">
+      {% csrf_token %}
+      <input id="chat-input" type="text" name="question" placeholder="请输入你的问题" style="flex:1; min-width: 260px;" required />
+      <button id="chat-submit" type="submit" class="btn primary action">发送</button>
+    </form>
+    <form method="post" action="{% url 'chat_clear' %}" id="chat-clear-form" style="margin:0;">
+      {% csrf_token %}
+      <button id="chat-clear-btn" class="btn warning action js-confirm-submit" type="submit" data-confirm="确认清空当前聊天窗口记录吗？">清空窗口</button>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const log = document.getElementById('chat-log');
+    const form = document.getElementById('chat-form');
+    const clearForm = document.getElementById('chat-clear-form');
+    const input = document.getElementById('chat-input');
+    const submitBtn = document.getElementById('chat-submit');
+    const clearBtn = document.getElementById('chat-clear-btn');
+    const quickForms = Array.from(document.querySelectorAll('.quick-form'));
+    let isSending = false;
+    let thinkingTimer = null;
+
+    function scrollToBottom() {
+      if (log) {
+        log.scrollTop = log.scrollHeight;
+      }
+    }
+
+    function setSendingState(sending) {
+      isSending = sending;
+      input.disabled = sending;
+      submitBtn.disabled = sending;
+      if (clearBtn) {
+        clearBtn.disabled = sending;
+      }
+      submitBtn.textContent = sending ? '发送中...' : '发送';
+      document.querySelectorAll('.quick').forEach(function (btn) {
+        btn.disabled = sending;
+      });
+    }
+
+    function startThinkingAnimation(thinkingNode) {
+      let dots = 0;
+      thinkingTimer = setInterval(function () {
+        dots = (dots + 1) % 4;
+        thinkingNode.textContent = '客服：正在思考...' + '.'.repeat(dots);
+      }, 350);
+    }
+
+    function stopThinkingAnimation() {
+      if (thinkingTimer) {
+        clearInterval(thinkingTimer);
+        thinkingTimer = null;
+      }
+    }
+
+    function appendPendingMessage(question) {
+      if (!log) return null;
+
+      const q = document.createElement('p');
+      q.className = 'chat-q';
+      q.textContent = '你：' + question;
+
+      const a = document.createElement('p');
+      a.className = 'chat-a';
+      a.textContent = '客服：正在思考...';
+
+      const source = document.createElement('p');
+      source.className = 'chat-source';
+      source.textContent = '状态：处理中';
+
+      log.appendChild(q);
+      log.appendChild(a);
+      log.appendChild(source);
+      scrollToBottom();
+
+      return { answerNode: a, sourceNode: source };
+    }
+
+    async function sendQuestion(question, csrfToken) {
+      if (isSending || !question) return;
+
+      const pending = appendPendingMessage(question);
+      setSendingState(true);
+      startThinkingAnimation(pending && pending.answerNode ? pending.answerNode : { textContent: '' });
+
+      try {
+        const formData = new FormData();
+        formData.append('csrfmiddlewaretoken', csrfToken);
+        formData.append('question', question);
+
+        const resp = await fetch(window.location.pathname, {
+          method: 'POST',
+          body: formData,
+          credentials: 'same-origin',
+          headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
+
+        if (!resp.ok) {
+          throw new Error('提交失败: ' + resp.status);
+        }
+
+        window.location.reload();
+      } catch (err) {
+        stopThinkingAnimation();
+        if (pending && pending.answerNode) {
+          pending.answerNode.textContent = '客服：提交失败，请重试。';
+        }
+        if (pending && pending.sourceNode) {
+          pending.sourceNode.textContent = '状态：发送失败';
+        }
+        setSendingState(false);
+        input.value = question;
+        input.focus();
+      }
+    }
+
+    form.addEventListener('submit', function (event) {
+      event.preventDefault();
+      const question = (input.value || '').trim();
+      if (!question) return;
+      const csrfToken = form.querySelector('input[name="csrfmiddlewaretoken"]').value;
+      sendQuestion(question, csrfToken);
+    });
+
+    if (clearForm) {
+      clearForm.addEventListener('submit', function () {
+        if (clearForm.dataset.confirmed === '1') {
+          setSendingState(true);
+        }
+      });
+    }
+
+    quickForms.forEach(function (quickForm) {
+      quickForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (isSending) return;
+        const question = (quickForm.querySelector('input[name="question"]').value || '').trim();
+        if (!question) return;
+        const csrfToken = quickForm.querySelector('input[name="csrfmiddlewaretoken"]').value;
+        sendQuestion(question, csrfToken);
+      });
+    });
+
+    scrollToBottom();
+  })();
+</script>
+{% endblock %}

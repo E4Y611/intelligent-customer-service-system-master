@@ -1,0 +1,121 @@
+﻿{% extends "store/base.html" %}
+
+{% block content %}
+<div class="card">
+  <div class="toolbar" style="justify-content: space-between;">
+    <form class="toolbar" method="get" style="margin:0; flex:1; max-width:520px;">
+      <input type="text" name="kw" placeholder="搜索名称/内容/说明" value="{{ kw }}" style="min-width: 320px; flex:1;" />
+      <button class="btn" type="submit">查询</button>
+    </form>
+
+    <div class="toolbar" style="margin:0;">
+      <button id="staff-add-btn" class="btn primary action" type="button">新增</button>
+      <a class="btn warning action" href="{% url 'staff' %}">刷新</a>
+    </div>
+  </div>
+
+  <table>
+    <thead>
+      <tr><th>ID</th><th>名称</th><th>内容</th><th>说明</th><th>操作</th></tr>
+    </thead>
+    <tbody>
+      {% for row in rows %}
+      <tr>
+        <td>{{ row.id }}</td>
+        <td>{{ row.name }}</td>
+        <td>{{ row.role }}</td>
+        <td>{{ row.specialty }}</td>
+        <td>
+          <button
+            class="btn primary action staff-edit-btn"
+            type="button"
+            data-id="{{ row.id }}"
+            data-name="{{ row.name|escape }}"
+            data-role="{{ row.role|escape }}"
+            data-specialty="{{ row.specialty|escape }}"
+          >编辑</button>
+          <form method="post" action="{% url 'staff_delete' row.id %}" style="display:inline;">
+            {% csrf_token %}
+            <button class="btn danger action js-confirm-submit" type="submit" data-confirm="确认删除该记录吗？">删除</button>
+          </form>
+        </td>
+      </tr>
+      {% empty %}
+      <tr><td colspan="5">暂无数据</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div id="staff-modal" class="modal-overlay">
+  <div class="modal-panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <strong id="staff-modal-title" style="font-size:18px; color:#2f2d45;">新增店铺信息</strong>
+      <button type="button" id="staff-close-btn" class="btn">关闭</button>
+    </div>
+
+    <form method="post" action="{% url 'staff_save' %}" class="form-grid">
+      {% csrf_token %}
+      <input type="hidden" name="id" id="staff-id" />
+      <input class="span-4" name="name" id="staff-name" placeholder="名称（例如：官网 / 公众号 / 客服电话）" required />
+      <input class="span-8" name="role" id="staff-role" placeholder="内容（例如：官网链接、公众号名称、客服电话号码）" required />
+      <input class="span-12" name="specialty" id="staff-specialty" placeholder="说明（例如：官网提供新品查询与下单；公众号提供活动通知与售后入口）" required />
+      <div class="span-12">
+        <button class="btn primary" type="submit">保存</button>
+        <button class="btn" type="button" id="staff-cancel-btn">取消</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  (function () {
+    const modal = document.getElementById('staff-modal');
+    const title = document.getElementById('staff-modal-title');
+    const addBtn = document.getElementById('staff-add-btn');
+    const closeBtn = document.getElementById('staff-close-btn');
+    const cancelBtn = document.getElementById('staff-cancel-btn');
+
+    const idInput = document.getElementById('staff-id');
+    const nameInput = document.getElementById('staff-name');
+    const roleInput = document.getElementById('staff-role');
+    const specialtyInput = document.getElementById('staff-specialty');
+
+    function openStaffModal(data) {
+      idInput.value = data.id || '';
+      nameInput.value = data.name || '';
+      roleInput.value = data.role || '';
+      specialtyInput.value = data.specialty || '';
+      title.textContent = data.id ? '编辑店铺信息' : '新增店铺信息';
+      modal.classList.add('show');
+    }
+
+    function closeStaffModal() {
+      modal.classList.remove('show');
+    }
+
+    addBtn.addEventListener('click', function () {
+      openStaffModal({});
+    });
+
+    document.querySelectorAll('.staff-edit-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        openStaffModal({
+          id: btn.dataset.id || '',
+          name: btn.dataset.name || '',
+          role: btn.dataset.role || '',
+          specialty: btn.dataset.specialty || ''
+        });
+      });
+    });
+
+    closeBtn.addEventListener('click', closeStaffModal);
+    cancelBtn.addEventListener('click', closeStaffModal);
+    modal.addEventListener('click', function (event) {
+      if (event.target === modal) {
+        closeStaffModal();
+      }
+    });
+  })();
+</script>
+{% endblock %}

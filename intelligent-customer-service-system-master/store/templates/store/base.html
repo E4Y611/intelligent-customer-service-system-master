@@ -1,0 +1,547 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小型服装店智能客服系统</title>
+  <style>
+    :root {
+      --bg: #e8e8f4;
+      --bg-highlight: #f7f7fc;
+      --panel: #ececf7;
+      --surface: #f0f0fa;
+      --accent: #7442ff;
+      --accent-strong: #6128f8;
+      --text: #56566d;
+      --text-strong: #4a4a62;
+      --muted: #9c9cb5;
+      --line-soft: rgba(116, 66, 255, 0.14);
+      --shadow-dark: rgba(111, 116, 150, 0.32);
+      --shadow-light: rgba(255, 255, 255, 0.9);
+      --inset-dark: rgba(130, 134, 170, 0.24);
+      --inset-light: rgba(255, 255, 255, 0.96);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", sans-serif;
+      background:
+        radial-gradient(circle at 8% 12%, rgba(255, 255, 255, 0.95), transparent 23%),
+        radial-gradient(circle at 92% 10%, rgba(255, 255, 255, 0.88), transparent 20%),
+        linear-gradient(160deg, #ebeaf7 0%, #e3e3f2 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap {
+      width: min(1560px, 97vw);
+      margin: 14px auto 18px;
+    }
+    .title {
+      margin: 8px 0 18px;
+      font-size: 33px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      color: #595971;
+      text-align: center;
+      text-shadow: 1px 1px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 180px minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+    .sidebar {
+      position: sticky;
+      top: 14px;
+      border-radius: 24px;
+      padding: 14px 10px;
+      background: var(--panel);
+      box-shadow:
+        10px 10px 20px var(--shadow-dark),
+        -10px -10px 20px var(--shadow-light);
+    }
+    .tabs {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .tab {
+      padding: 12px 13px;
+      border-radius: 14px;
+      background: var(--surface);
+      color: var(--text-strong);
+      text-decoration: none;
+      font-weight: 700;
+      text-align: center;
+      white-space: nowrap;
+      box-shadow:
+        8px 8px 16px rgba(128, 133, 170, 0.26),
+        -7px -7px 14px rgba(255, 255, 255, 0.96);
+      transition: transform 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
+    }
+    .tab:hover {
+      transform: translateY(-1px);
+      color: #4e3ab8;
+    }
+    .tab.active {
+      background: linear-gradient(145deg, #8458ff 0%, var(--accent-strong) 100%);
+      color: #fff;
+      box-shadow:
+        9px 9px 16px rgba(82, 58, 190, 0.45),
+        -6px -6px 12px rgba(255, 255, 255, 0.76);
+    }
+
+    .content {
+      min-width: 0;
+    }
+    .card {
+      background: var(--panel);
+      border-radius: 24px;
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow:
+        11px 11px 22px rgba(121, 126, 158, 0.34),
+        -10px -10px 22px rgba(255, 255, 255, 0.95);
+    }
+    .card > :last-child {
+      margin-bottom: 0;
+    }
+    .msg {
+      background: linear-gradient(120deg, #7f50ff 0%, #6d38fc 100%);
+      color: #fff;
+      border-radius: 999px;
+      padding: 10px 20px;
+      margin: 0 0 14px;
+      display: inline-block;
+      box-shadow:
+        7px 7px 14px rgba(95, 66, 188, 0.44),
+        -4px -4px 10px rgba(255, 255, 255, 0.72);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .toolbar input,
+    .toolbar select,
+    .form-grid input,
+    .form-grid select,
+    .form-grid textarea {
+      border: 1px solid transparent;
+      background: linear-gradient(145deg, #eeedf8 0%, #e5e5f3 100%);
+      border-radius: 14px;
+      padding: 11px 13px;
+      color: var(--text);
+      font-size: 14px;
+      font-family: "Microsoft YaHei", sans-serif;
+      box-shadow:
+        inset 4px 4px 8px var(--inset-dark),
+        inset -4px -4px 8px var(--inset-light);
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .toolbar input:focus,
+    .toolbar select:focus,
+    .form-grid input:focus,
+    .form-grid select:focus,
+    .form-grid textarea:focus {
+      border-color: var(--line-soft);
+      box-shadow:
+        inset 4px 4px 8px var(--inset-dark),
+        inset -4px -4px 8px var(--inset-light),
+        0 0 0 2px rgba(116, 66, 255, 0.18);
+    }
+    .toolbar select,
+    .form-grid select {
+      color: var(--text-strong);
+      background-color: #ececf8;
+    }
+    .toolbar select option,
+    .form-grid select option {
+      background: #ececf8;
+      color: #4a4a62;
+    }
+    .toolbar select option:checked,
+    .form-grid select option:checked {
+      background: #6d39fb;
+      color: #ffffff;
+    }
+    .toolbar select option:hover,
+    .form-grid select option:hover {
+      background: #7f56ff;
+      color: #ffffff;
+    }
+    .btn {
+      border: 1px solid transparent;
+      border-radius: 14px;
+      padding: 10px 16px;
+      cursor: pointer;
+      background: var(--surface);
+      color: var(--text-strong);
+      text-decoration: none;
+      display: inline-block;
+      font-weight: 700;
+      box-shadow:
+        7px 7px 14px rgba(122, 126, 160, 0.3),
+        -5px -5px 11px rgba(255, 255, 255, 0.9);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, color 0.15s ease;
+    }
+    .btn:hover {
+      transform: translateY(-1px);
+      color: #4c3eb7;
+    }
+    .btn.primary {
+      background: linear-gradient(138deg, #8656ff 0%, #6630fa 100%);
+      color: white;
+      box-shadow:
+        9px 9px 17px rgba(87, 66, 186, 0.48),
+        -5px -5px 12px rgba(255, 255, 255, 0.76);
+    }
+    .btn:active,
+    .btn.primary:active {
+      transform: translateY(1px);
+      box-shadow:
+        inset 4px 4px 9px rgba(93, 98, 131, 0.36),
+        inset -4px -4px 9px rgba(255, 255, 255, 0.75);
+    }
+    .btn.warning {
+      background: linear-gradient(138deg, #ffd466 0%, #ffb641 100%);
+      color: #4f3700;
+      box-shadow:
+        9px 9px 17px rgba(178, 128, 39, 0.42),
+        -5px -5px 12px rgba(255, 255, 255, 0.76);
+    }
+    .btn.warning:hover {
+      color: #3e2a00;
+    }
+    .btn.danger {
+      background: linear-gradient(138deg, #ff7e8f 0%, #ef3d56 100%);
+      color: #ffffff;
+      box-shadow:
+        9px 9px 17px rgba(167, 55, 74, 0.42),
+        -5px -5px 12px rgba(255, 255, 255, 0.76);
+    }
+    .btn.danger:hover {
+      color: #ffffff;
+    }
+    table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 8px;
+      font-size: 14px;
+      background: transparent;
+    }
+    th, td {
+      border: none;
+      padding: 11px 12px;
+      vertical-align: top;
+      text-align: left;
+    }
+    th {
+      color: #5d5d77;
+      font-size: 13px;
+      letter-spacing: 0.2px;
+      font-weight: 800;
+      text-transform: uppercase;
+      padding-bottom: 6px;
+    }
+    tbody tr {
+      background: #ececf8;
+      box-shadow:
+        7px 7px 13px rgba(124, 130, 166, 0.3),
+        -5px -5px 12px rgba(255, 255, 255, 0.9);
+    }
+    tbody td:first-child {
+      border-radius: 12px 0 0 12px;
+    }
+    tbody td:last-child {
+      border-radius: 0 12px 12px 0;
+    }
+    .quick {
+      color: #5e3ff2;
+      text-decoration: none;
+      margin-right: 4px;
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      font-size: 14px;
+      font-weight: 700;
+      font-family: "Microsoft YaHei", sans-serif;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .quick:hover {
+      background: rgba(116, 66, 255, 0.12);
+    }
+    .chat-log {
+      height: calc(100vh - 250px);
+      min-height: 460px;
+      overflow: auto;
+      padding-right: 8px;
+    }
+    .chat-q {
+      margin: 0 0 5px;
+      font-weight: 700;
+      color: #4f4581;
+    }
+    .chat-a {
+      margin: 0 0 6px;
+      white-space: pre-wrap;
+      line-height: 1.65;
+    }
+    .chat-source {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .form-grid {
+      display: grid;
+      gap: 10px;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      margin-bottom: 12px;
+    }
+    .form-grid .span-3 { grid-column: span 3; }
+    .form-grid .span-4 { grid-column: span 4; }
+    .form-grid .span-6 { grid-column: span 6; }
+    .form-grid .span-8 { grid-column: span 8; }
+    .form-grid .span-12 { grid-column: span 12; }
+
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(36, 33, 66, 0.45);
+      z-index: 1800;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-overlay.show {
+      display: flex;
+    }
+    
+    .modal-panel {
+      width: min(720px, 96vw);
+      max-height: 88vh;
+      overflow: auto;
+      background: var(--panel);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow:
+        12px 12px 26px rgba(89, 93, 124, 0.45),
+        -9px -9px 20px rgba(255, 255, 255, 0.82);
+    }
+    
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(60, 58, 88, 0.38);
+      backdrop-filter: blur(3px);
+      -webkit-backdrop-filter: blur(3px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 2400;
+      padding: 18px;
+    }
+    .confirm-overlay.show {
+      display: flex;
+    }
+    .confirm-dialog {
+      width: min(420px, 94vw);
+      border-radius: 22px;
+      padding: 20px 20px 16px;
+      background: linear-gradient(145deg, #efeffa 0%, #e7e8f5 100%);
+      box-shadow:
+        16px 16px 28px rgba(109, 114, 146, 0.36),
+        -12px -12px 24px rgba(255, 255, 255, 0.92);
+      color: #56566d;
+    }
+    .confirm-title {
+      margin: 0;
+      font-size: 21px;
+      font-weight: 800;
+      color: #4f4f66;
+      letter-spacing: 0.3px;
+    }
+    .confirm-text {
+      margin: 10px 0 0;
+      line-height: 1.6;
+      color: #666884;
+      font-size: 15px;
+    }
+    .confirm-actions {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+    .btn.subtle {
+      background: linear-gradient(145deg, #f3f3fb 0%, #e9eaf5 100%);
+      color: #5e6079;
+      box-shadow:
+        7px 7px 14px rgba(125, 131, 166, 0.28),
+        -6px -6px 12px rgba(255, 255, 255, 0.9);
+    }
+    .btn.confirm {
+      background: linear-gradient(138deg, #8357ff 0%, #6732fb 100%);
+      color: #ffffff;
+      box-shadow:
+        9px 9px 17px rgba(87, 66, 186, 0.45),
+        -5px -5px 12px rgba(255, 255, 255, 0.76);
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+        gap: 14px;
+      }
+      .sidebar {
+        position: static;
+        border-radius: 20px;
+      }
+      .tabs {
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      .tab {
+        min-width: 100px;
+      }
+      .form-grid .span-3,
+      .form-grid .span-4,
+      .form-grid .span-6,
+      .form-grid .span-8,
+      .form-grid .span-12 { grid-column: span 12; }
+      .title {
+        font-size: 24px;
+        margin-bottom: 12px;
+      }
+      .card {
+        border-radius: 18px;
+        padding: 14px;
+      }
+      .chat-log {
+        height: 60vh;
+        min-height: 320px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="title">小型服装店智能客服系统</h1>
+
+    <div class="layout">
+      <aside class="sidebar">
+        <nav class="tabs">
+          <a class="tab {% if active == 'chat' %}active{% endif %}" href="{% url 'chat' %}">智能问答</a>
+          <a class="tab {% if active == 'staff' %}active{% endif %}" href="{% url 'staff' %}">店铺信息</a>
+          <a class="tab {% if active == 'products' %}active{% endif %}" href="{% url 'products' %}">商品管理</a>
+          <a class="tab {% if active == 'knowledge' %}active{% endif %}" href="{% url 'knowledge' %}">知识库</a>
+          <a class="tab {% if active == 'records' %}active{% endif %}" href="{% url 'records' %}">咨询记录</a>
+          <a class="tab {% if active == 'settings' %}active{% endif %}" href="{% url 'settings' %}">模型设置</a>
+        </nav>
+      </aside>
+
+      <main class="content">
+        {% if msg %}
+          <div class="msg">{{ msg }}</div>
+        {% endif %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  <div id="confirm-overlay" class="confirm-overlay" aria-hidden="true">
+    <div class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <h3 id="confirm-title" class="confirm-title">请确认操作</h3>
+      <p id="confirm-text" class="confirm-text">确认继续吗？</p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-cancel" class="btn subtle">取消</button>
+        <button type="button" id="confirm-ok" class="btn confirm">确认</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const overlay = document.getElementById('confirm-overlay');
+      if (!overlay) return;
+
+      const dialog = overlay.querySelector('.confirm-dialog');
+      const text = document.getElementById('confirm-text');
+      const btnCancel = document.getElementById('confirm-cancel');
+      const btnOk = document.getElementById('confirm-ok');
+      let pendingForm = null;
+
+      function closeConfirm() {
+        overlay.classList.remove('show');
+        overlay.setAttribute('aria-hidden', 'true');
+        pendingForm = null;
+      }
+
+      function openConfirm(message, form) {
+        text.textContent = message || '确认继续吗？';
+        pendingForm = form;
+        overlay.classList.add('show');
+        overlay.setAttribute('aria-hidden', 'false');
+        btnOk.focus();
+      }
+
+      document.addEventListener('submit', function (event) {
+        const form = event.target;
+        if (!form || !form.matches('form')) return;
+        if (form.dataset.confirmed === '1') {
+          form.dataset.confirmed = '';
+          return;
+        }
+        const trigger = form.querySelector('.js-confirm-submit[data-confirm]');
+        if (!trigger) return;
+
+        event.preventDefault();
+        openConfirm(trigger.dataset.confirm, form);
+      }, true);
+
+      btnCancel.addEventListener('click', closeConfirm);
+      overlay.addEventListener('click', function (event) {
+        if (!dialog.contains(event.target)) {
+          closeConfirm();
+        }
+      });
+
+      btnOk.addEventListener('click', function () {
+        if (!pendingForm) {
+          closeConfirm();
+          return;
+        }
+        pendingForm.dataset.confirmed = '1';
+        pendingForm.submit();
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (!overlay.classList.contains('show')) return;
+        if (event.key === 'Escape') {
+          closeConfirm();
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+

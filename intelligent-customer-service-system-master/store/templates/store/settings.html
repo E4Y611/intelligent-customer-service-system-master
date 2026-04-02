@@ -1,0 +1,35 @@
+{% extends "store/base.html" %}
+
+{% block content %}
+<div class="card">
+  <form method="post" class="form-grid">
+    {% csrf_token %}
+    <input class="span-8" type="password" name="api_key" placeholder="API Key" value="{{ api_key }}" />
+
+    <select class="span-4" name="model_name">
+      {% for model in model_options %}
+        <option value="{{ model }}" {% if model == model_name %}selected{% endif %}>{{ model }}</option>
+      {% endfor %}
+    </select>
+
+    <input class="span-12" value="{{ endpoint }}" readonly />
+
+    <div class="span-12">
+      <button class="btn primary" type="submit">保存设置</button>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <p>当前默认模型：{{ model_name }}（可在上方下拉框修改）</p>
+  <p>API Key 申请入口（官网）：<a href="{{ apply_url }}" target="_blank" rel="noopener">{{ apply_url }}</a></p>
+  <p>官方快速开始文档：<a href="{{ quickstart_url }}" target="_blank" rel="noopener">{{ quickstart_url }}</a></p>
+  <p>Token 购买入口：<a href="{{ token_url }}" target="_blank" rel="noopener">{{ token_url }}</a></p>
+
+  <div class="toolbar">
+    <a class="btn primary" href="{{ apply_url }}" target="_blank" rel="noopener">官网申请Key</a>
+    <a class="btn" href="{{ quickstart_url }}" target="_blank" rel="noopener">快速开始文档</a>
+    <a class="btn" href="{{ token_url }}" target="_blank" rel="noopener">购买Token</a>
+  </div>
+</div>
+{% endblock %}
